@@ -58,22 +58,23 @@ placeholder_vaccines = st.empty()
 placeholder_charts = st.empty()
 
 st.markdown("---")
-st.subheader("🛠️ نافذة الإدخال الميداني اليومي")
+st.subheader("🛠️ نافذة الإدخال الميداني اليومي (متصفّرة وجاهزة)")
 
-# 4. إدارة قاعدة البيانات الحية
+# 4. إدارة قاعدة البيانات الحية - تفتتح بأصفار تماماً للإدخال الجديد ونظافة الشغل
 if 'poultry_master_df' not in st.session_state:
     st.session_state.poultry_master_df = pd.DataFrame({
-        'اليوم (Day)': [1, 2, 3, 4],
-        'العلف اليومي للمحطة (كيلو جرام)': [450.0, 600.0, 780.0, 950.0],
-        'سحب المياه اليومي (لتر)': [900.0, 1200.0, 1560.0, 1560.0], 
-        'النافق اليومي (عدد رؤوس)': [12, 8, 15, 10],
-        'متوسط الوزن الفعلي (جرام)': [55.0, 72.0, 95.0, 118.0]
+        'اليوم (Day)': [1],
+        'العلف اليومي للمحطة (كيلو جرام)': [0.0],
+        'سحب المياه اليومي (لتر)': [0.0], 
+        'النافق اليومي (عدد رؤوس)': [0],
+        'متوسط الوزن الفعلي (جرام)': [0.0]
     })
 
+# تفعيل الإدخال الديناميكي الحر للمشرفين
 edited_df = st.data_editor(st.session_state.poultry_master_df, num_rows="dynamic", use_container_width=True)
 st.session_state.poultry_master_df = edited_df
 
-# زر التصدير
+# زر تصدير الدورة
 csv_data = edited_df.to_csv(index=False).encode('utf-8-sig')
 st.download_button("📥 تصدير تقرير الأداء الحالي (CSV)", csv_data, "Poultry_Report.csv", "text/csv")
 
@@ -90,6 +91,10 @@ if not edited_df.empty:
             dead = int(row['النافق اليومي (عدد رؤوس)'])
             w_g = float(row['متوسط الوزن الفعلي (جرام)'])
         except: continue
+            
+        # حماية ضد القيم الصفرية قبل أن يكتب المشرف بياناته كاملة
+        if w_g == 0 or f_kg == 0 or w_l == 0:
+            continue
             
         total_dead += dead
         acc_feed += f_kg
@@ -127,11 +132,11 @@ if not edited_df.empty:
             
             st.info(f"💧 معدل استهلاك (المياه : العلف) = **1 : {w_f_ratio:.2f}** | حالة جدار الأمعاء والامتصاص: **{'مستقرة ونشطة' if 1.6 <= w_f_ratio <= 2.2 else 'إنذار خطر معوي / إسهال'}**")
 
-        # 7. مركز اتخاذ القرار الآلي ورادار الطقس
+        # 7. مركز اتخاذ القرار الآلي ورادار الطقس القياسي
         with placeholder_alarms.container():
             st.subheader("🤖 مركز التحليل واتخاذ القرار البيئي والفسيولوجي الآلي")
             env_temp, env_hid, env_ammonia = round(std["temp"] + random.uniform(-0.5, 0.5), 1), int(std["hid"] + random.randint(-2, 2)), 12
-            st.write(f"🛰️ **المستشعرات الداخلية:** حرارة: `{env_temp}°C` | رطوبة: `{env_hid}%` | أمونيا: `{env_ammonia} ppm` | النطاق الجغرافي: `{selected_country}`")
+            st.write(f"🛰️ **المستشعرات الافتراضية:** حرارة الكتالوج المطلوبة: `{env_temp}°C` | رطوبة: `{env_hid}%` | أمونيا آمنة: `{env_ammonia} ppm` | النطاق الجغرافي: `{selected_country}`")
             
             if f_fcr > std["fcr"] + 0.15:
                 st.error(f"🔬 **إنذار فسيولوجيا هضم وتقييم علف:** معامل التحويل ({f_fcr:.2f}) مرتفع عن الكتالوج. يرجى فحص كفاءة امتصاص الدهون (Lipid Absorption) وتكوين الـ (Mixed Micelles)؛ قد يكون هناك نشاط كوكسيديا يعيق الاستفادة من العليقة `{feed_type}`.")
@@ -140,10 +145,10 @@ if not edited_df.empty:
             if f_fcr <= std["fcr"] + 0.15 and w_f_ratio <= 2.2:
                 st.success(f"✅ المؤشرات الحيوية والامتصاص المعوي في وضع مثالي ومطابق لكتالوج {selected_breed}.")
 
-        # 8. برامج التحصينات والأمان الحيوي
+        # 8. برامج التحصينات والأمان الحيوي اليومي
         with placeholder_vaccines.container():
             st.subheader("🛡️ بروتوكول الأمان الحيوي والتحصين الوقائي اليومي")
-            if last_day <= 3: st.warning("🧬 **بروتوكول الاستقبال:** ضخ محلول جفاف وفيتامينات استقبال ومراقبة جودة مياه الشرب.")
+            if last_day <= 3: st.warning("🧬 **بروتوكول الاستقبال:** ضخ محلول جفاف وفيتامينات استقبال ومراقبة جودة مياه الشرب للكتكوت.")
             elif 4 <= last_day <= 8: st.warning("🦠 **تحصين عمر 7 أيام:** موعد تحصين (هيتشنر B1 + IB) رش أو تقطير. الإجراء: إيقاف الشفاطات لـ 15 دقيقة وضخ رافع مناعة.")
             elif 9 <= last_day <= 14: st.warning("🦠 **تحصين الجمبورو (Gumboro) - عمر 12 يوم:** في مياه الشرب مع تعطيش القطيع من 1.5 إلى 2 ساعة لضمان توزيع المناعة بالتساوي.")
             else: st.warning("🛡️ **الأمان الحيوي للأعمار الكبيرة:** تشغيل نظام تعقيم الإطارات والأحذية بالفوم، وضبط تهوية الأمونيا لحماية السلامة التنفسية.")
@@ -165,3 +170,5 @@ if not edited_df.empty:
                 legend=dict(orientation="h", y=1.1, x=1)
             )
             st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("💡 الجدول متصفّر وجاهز تماماً للدورة الجديدة. يرجى إدخال بيانات اليوم (Day 1) والأوزان والسحب الفعلي للمحطة لبدء التحليل الفوري الكلي.")
